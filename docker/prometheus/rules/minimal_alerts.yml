@@ -1,0 +1,50 @@
+# Minimal Alert Rules for Red Team Automation
+# Only critical alerts for core services
+
+groups:
+  - name: redteam_core_alerts
+    interval: 60s
+    rules:
+      # API Service Health
+      - alert: RedTeamAPIDown
+        expr: up{job="redteam-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: redteam-api
+        annotations:
+          summary: "Red Team API service is down"
+          description: "The Red Team API service has been down for more than 2 minutes."
+
+      # High Error Rate
+      - alert: RedTeamAPIHighErrorRate
+        expr: rate(http_requests_total{job="redteam-api",status=~"5.."}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: redteam-api
+        annotations:
+          summary: "High error rate in Red Team API"
+          description: "Red Team API is experiencing high error rate ({{ $value }} errors/sec)."
+
+      # Database Connection Issues
+      - alert: DatabaseConnectionIssues
+        expr: up{job="mongodb"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: mongodb
+        annotations:
+          summary: "MongoDB connection issues"
+          description: "Cannot connect to MongoDB for more than 3 minutes."
+
+      # Redis Connection Issues
+      - alert: RedisConnectionIssues
+        expr: up{job="redis"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis connection issues"
+          description: "Cannot connect to Redis for more than 2 minutes."

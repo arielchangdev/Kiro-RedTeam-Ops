@@ -1,0 +1,155 @@
+﻿# ============================================================
+# Red Team Automation - .gitignore
+# ============================================================
+
+# --- Secrets & Environment Variables (NEVER commit these) ---
+.env
+.env.local
+.env.production
+.env.development
+.env.staging
+.env.core
+.env.optimized
+*.env
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+.tox/
+.nox/
+venv/
+.venv/
+ENV/
+env/
+*.pyc
+
+# --- Node / Frontend ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+frontend/build/
+frontend/dist/
+frontend/.cache/
+.next/
+.nuxt/
+
+# --- Docker local overrides ---
+docker-compose.override.yml
+
+# --- Logs ---
+*.log
+logs/
+dependency_manager.log
+
+# --- IDE & Editor ---
+.vscode/settings.json
+.vscode/launch.json
+.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# --- Temporary / Debug files at root ---
+debug_import.py
+debug_import2.py
+debug_module.py
+debug_scanner_import.py
+debug_unified_logger.py
+test_attack_engine_simple.py
+test_import_debug.py
+test_isolated.py
+test_minimal.py
+test_scanner_import.py
+test_simple.py
+test_pre_deployment_simple.py
+test_post_deployment_simple.py
+argv.json
+
+# --- Data directories with potentially sensitive content ---
+data/backup_tests/
+backups/
+
+# --- Old / intermediate build artifacts & PoC ---
+RedTeamAutomation-v1.0.0/
+ULTRA-SIMPLE/
+FINAL-SIMPLE/
+PoC-RedTeam/
+RedTeam-Simple-PoC/
+
+# --- Release ZIPs (belong in GitHub Releases, not repo) ---
+*.zip
+*.tar.gz
+*.tar.bz2
+
+# --- crm-system (separate project) ---
+crm-system/
+
+# --- SSL certificates ---
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+docker/nginx/ssl/*.crt
+docker/nginx/ssl/*.key
+
+# --- Backup files ---
+*.backup.*
+*.bak
+
+# --- Temporary diagnostic reports ---
+system_diagnostics_report_*.json
+
+# --- Temporary test scripts at root ---
+temp_test.py
+test_data_passing_import.py
+test_diagnostics_simple.py
+test_exec.py
+test_import.py
+test_import2.py
+test_import3.py
+test_minimal_handler.py
+test_module_exec.py
+test_path.py
+test_scanner_minimal.py
+test_scanner_with_import.py
+
+# --- Intermediate release build folders (not final) ---
+FINAL-RELEASE/
+RedTeamAutomation-Final/
+RedTeamAutomation-UltraSimple/
+
+# Kiro internal task metadata
+tasks/
+
+# Python backup files
+*.py.backup

@@ -1,0 +1,33 @@
+# 簡化的告警通知系統配置 (用於測試)
+
+# 通知管道配置
+channels:
+  # 控制台通知 (預設啟用)
+  - name: console
+    type: console
+    enabled: true
+    severity_filter: ["critical", "warning", "info"]
+    config: {}
+
+  # Webhook通知 (用於API整合)
+  - name: api_webhook
+    type: webhook
+    enabled: true
+    severity_filter: ["critical", "warning"]
+    config:
+      url: "http://localhost:8000/api/v1/alerts/webhook"
+      timeout: 30
+      headers:
+        Content-Type: "application/json"
+        Authorization: "Bearer webhook-secret"
+
+# 告警抑制規則 (簡化)
+suppression_rules: {}
+
+# 告警分組規則 (簡化)
+grouping_rules:
+  by_service:
+    group_by: ["service"]
+    group_wait: "30s"
+    group_interval: "5m"
+    repeat_interval: "12h"

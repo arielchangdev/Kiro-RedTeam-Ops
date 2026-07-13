@@ -1,0 +1,55 @@
+# Minimal Prometheus Configuration for Red Team Automation
+# Only monitors essential services and metrics
+
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+  scrape_timeout: 10s
+
+# Minimal alerting rules
+rule_files:
+  - "rules/minimal_alerts.yml"
+
+# Simplified scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 60s
+    metrics_path: /metrics
+
+  # Red Team API monitoring
+  - job_name: 'redteam-api'
+    static_configs:
+      - targets: ['redteam-api:8000']
+    scrape_interval: 30s
+    metrics_path: /metrics
+    scrape_timeout: 10s
+    honor_labels: true
+
+  # MongoDB basic monitoring (if exporter is available)
+  - job_name: 'mongodb'
+    static_configs:
+      - targets: ['mongodb:27017']
+    scrape_interval: 60s
+    metrics_path: /metrics
+    scrape_timeout: 15s
+    # Only scrape if mongodb exporter is running
+    honor_labels: true
+
+  # Redis basic monitoring (if exporter is available)
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+    scrape_interval: 60s
+    metrics_path: /metrics
+    scrape_timeout: 10s
+    honor_labels: true
+
+# Minimal alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+      # No alertmanager in minimal setup

@@ -1,0 +1,59 @@
+{
+  "execution_summary": {
+    "start_time": "2025-10-14T11:49:35.332921",
+    "end_time": "2025-10-14T11:49:46.375816",
+    "total_duration": 11.04289436340332,
+    "total_suites": 4,
+    "successful_suites": 0,
+    "failed_suites": 4,
+    "success_rate": 0.0
+  },
+  "test_results": {
+    "test_data_management.py": {
+      "name": "Data Management and Cleanup",
+      "file": "test_data_management.py",
+      "duration": 2.7481987476348877,
+      "return_code": 4,
+      "stdout": "",
+      "stderr": "ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]\n__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests/e2e/reports/test_data_management_report.json\n  inifile: C:\\Users\\ariel\\.kiro\\tests\\e2e\\pytest.ini\n  rootdir: C:\\Users\\ariel\\.kiro\\tests\\e2e\n\n",
+      "success": false
+    },
+    "test_complete_red_team_flow.py": {
+      "name": "Complete Red Team Flow",
+      "file": "test_complete_red_team_flow.py",
+      "duration": 2.816856861114502,
+      "return_code": 4,
+      "stdout": "",
+      "stderr": "ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]\n__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests/e2e/reports/test_complete_red_team_flow_report.json\n  inifile: C:\\Users\\ariel\\.kiro\\tests\\e2e\\pytest.ini\n  rootdir: C:\\Users\\ariel\\.kiro\\tests\\e2e\n\n",
+      "success": false
+    },
+    "test_api_integration.py": {
+      "name": "API Integration",
+      "file": "test_api_integration.py",
+      "duration": 2.6631054878234863,
+      "return_code": 4,
+      "stdout": "",
+      "stderr": "ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]\n__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests/e2e/reports/test_api_integration_report.json\n  inifile: C:\\Users\\ariel\\.kiro\\tests\\e2e\\pytest.ini\n  rootdir: C:\\Users\\ariel\\.kiro\\tests\\e2e\n\n",
+      "success": false
+    },
+    "test_frontend_backend_integration.py": {
+      "name": "Frontend-Backend Integration",
+      "file": "test_frontend_backend_integration.py",
+      "duration": 2.808739423751831,
+      "return_code": 4,
+      "stdout": "",
+      "stderr": "ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]\n__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests/e2e/reports/test_frontend_backend_integration_report.json\n  inifile: C:\\Users\\ariel\\.kiro\\tests\\e2e\\pytest.ini\n  rootdir: C:\\Users\\ariel\\.kiro\\tests\\e2e\n\n",
+      "success": false
+    }
+  },
+  "environment": {
+    "python_version": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]",
+    "platform": "win32",
+    "working_directory": "C:\\Users\\ariel\\.kiro",
+    "environment_variables": {
+      "TESTING": "true",
+      "DATABASE_NAME": "red_team_e2e_test",
+      "LOG_LEVEL": "DEBUG"
+    }
+  }
+}

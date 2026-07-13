@@ -1,0 +1,159 @@
+# 告警通知系統配置
+
+# 通知管道配置
+channels:
+  # 控制台通知 (預設啟用)
+  - name: console
+    type: console
+    enabled: true
+    severity_filter: ["critical", "warning"]
+    config: {}
+
+  # Webhook通知 (用於API整合)
+  - name: api_webhook
+    type: webhook
+    enabled: true
+    severity_filter: ["critical", "warning"]
+    config:
+      url: "http://localhost:8000/api/v1/alerts/webhook"
+      timeout: 30
+      headers:
+        Content-Type: "application/json"
+        Authorization: "Bearer ${ALERT_WEBHOOK_TOKEN:-webhook-secret}"
+
+  # 電子郵件通知 (需要配置SMTP)
+  - name: email_critical
+    type: email
+    enabled: false  # 預設關閉，需要配置SMTP設定
+    severity_filter: ["critical"]
+    config:
+      smtp_server: "${SMTP_SERVER:-localhost}"
+      smtp_port: 587
+      from_email: "${ALERT_FROM_EMAIL:-alerts@redteam-automation.com}"
+      to_email: "${ALERT_TO_EMAIL:-admin@company.com}"
+      username: "${SMTP_USERNAME:-}"
+      password: "${SMTP_PASSWORD:-}"
+
+  # Slack通知 (需要配置Webhook URL)
+  - name: slack_alerts
+    type: slack
+    enabled: false  # 預設關閉，需要配置Slack Webhook
+    severity_filter: ["critical", "warning"]
+    config:
+      webhook_url: "${SLACK_WEBHOOK_URL:-}"
+
+  # Microsoft Teams通知 (需要配置Webhook URL)
+  - name: teams_alerts
+    type: teams
+    enabled: false  # 預設關閉，需要配置Teams Webhook
+    severity_filter: ["critical"]
+    config:
+      webhook_url: "${TEAMS_WEBHOOK_URL:-}"
+
+# 告警抑制規則
+suppression_rules:
+  # 抑制重複的API服務告警 (5分鐘內)
+  duplicate_api_alerts:
+    labels:
+      service: "redteam-api"
+    time_window: 5  # 分鐘
+
+  # 抑制低嚴重程度的系統告警 (當有關鍵告警時)
+  low_severity_when_critical:
+    severity: ["warning", "info"]
+    conditions:
+      - has_critical_alert: true
+
+  # 維護期間抑制所有告警
+  maintenance_window:
+    enabled: false  # 手動啟用
+    time_range:
+      start: "02:00"  # 凌晨2點
+      end: "04:00"    # 凌晨4點
+    days: ["sunday"]  # 每週日
+
+# 告警分組規則
+grouping_rules:
+  # 按服務分組
+  by_service:
+    group_by: ["service"]
+    group_wait: "30s"      # 等待30秒收集同組告警
+    group_interval: "5m"   # 每5分鐘發送一次分組告警
+    repeat_interval: "12h" # 12小時後重複發送
+
+  # 按嚴重程度分組
+  by_severity:
+    group_by: ["severity"]
+    group_wait: "10s"      # 關鍵告警快速分組
+    group_interval: "2m"   # 每2分鐘發送一次
+    repeat_interval: "1h"  # 1小時後重複發送
+
+# 通知模板配置
+templates:
+  # 電子郵件模板
+  email:
+    subject: "[{{.Severity | upper}}] Red Team Automation Alert: {{.Summary}}"
+    body: |
+      告警詳情:
+      
+      名稱: {{.Name}}
+      嚴重程度: {{.Severity}}
+      狀態: {{.Status}}
+      摘要: {{.Summary}}
+      描述: {{.Description}}
+      
+      開始時間: {{.StartsAt}}
+      {{if .EndsAt}}結束時間: {{.EndsAt}}{{end}}
+      
+      標籤:
+      {{range $key, $value := .Labels}}
+      - {{$key}}: {{$value}}
+      {{end}}
+      
+      此告警由 Red Team Automation 系統自動發送。
+      如需協助，請聯繫系統管理員。
+
+  # Slack模板
+  slack:
+    title: "{{.Severity | upper}}: {{.Name}}"
+    text: "{{.Summary}}"
+    color_map:
+      critical: "danger"
+      warning: "warning"
+      info: "good"
+
+  # Teams模板
+  teams:
+    title: "Red Team Automation Alert"
+    theme_color_map:
+      critical: "FF0000"
+      warning: "FFA500"
+      info: "00FF00"
+
+# 通知限制配置
+rate_limits:
+  # 全域限制
+  global:
+    max_notifications_per_minute: 10
+    max_notifications_per_hour: 100
+
+  # 按管道限制
+  per_channel:
+    email_critical:
+      max_notifications_per_hour: 20
+    slack_alerts:
+      max_notifications_per_minute: 5
+
+# 重試配置
+retry_config:
+  max_retries: 3
+  retry_delay: 30  # 秒
+  backoff_factor: 2  # 指數退避因子
+
+# 日誌配置
+logging:
+  level: INFO
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/alert_notifications.log"
+  max_size: "10MB"
+  backup_count: 5

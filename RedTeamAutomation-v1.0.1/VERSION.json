@@ -1,0 +1,29 @@
+{
+  "version": "1.0.1",
+  "release_date": "2024-10-18",
+  "build_date": "2024-10-18T03:55:00Z",
+  "status": "stable",
+  "changes": [
+    "修正 API 服務 import 錯誤",
+    "新增最小化測試配置",
+    "改進測試腳本和文件",
+    "優化 Docker 配置"
+  ],
+  "components": {
+    "api": "FastAPI 0.104.1",
+    "database": "MongoDB 7.0",
+    "cache": "Redis 7.2",
+    "monitoring": "Grafana 10.1.0 + Prometheus 2.47.0",
+    "frontend": "React 18.2.0"
+  },
+  "requirements": {
+    "memory": "8GB RAM (建議 16GB+)",
+    "disk": "20GB 可用空間 (建議 50GB+)",
+    "os": ["Windows 10/11", "Ubuntu 20.04+", "CentOS 8+", "macOS 10.15+"]
+  },
+  "testing": {
+    "basic_services": "✅ 已驗證",
+    "api_services": "🔄 建構中",
+    "docker_environment": "✅ 已驗證"
+  }
+}

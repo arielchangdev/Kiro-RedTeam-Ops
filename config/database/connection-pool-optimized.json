@@ -1,0 +1,17 @@
+{
+  "mongodb": {
+    "max_pool_size": 20,
+    "min_pool_size": 5,
+    "max_idle_time_ms": 300000,
+    "server_selection_timeout_ms": 5000,
+    "socket_timeout_ms": 10000,
+    "connect_timeout_ms": 5000
+  },
+  "redis": {
+    "max_connections": 50,
+    "retry_on_timeout": true,
+    "health_check_interval": 30,
+    "socket_timeout": 5,
+    "socket_connect_timeout": 5
+  }
+}

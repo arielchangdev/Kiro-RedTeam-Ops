@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系統整合測試報告</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .header { background-color: #f0f0f0; padding: 20px; border-radius: 5px; }
+        .summary { margin: 20px 0; }
+        .test-suite { margin: 10px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .passed { background-color: #d4edda; }
+        .failed { background-color: #f8d7da; }
+        .timeout { background-color: #fff3cd; }
+        .error { background-color: #f5c6cb; }
+        .details { margin-top: 10px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Red Team Automation 系統整合測試報告</h1>
+        <p>測試時間: 2025-10-25 20:02:29.106993 - 進行中</p>
+        <p>總執行時間: 0.00 秒</p>
+        <p>整體狀態: <strong>failed</strong></p>
+    </div>
+    
+    <div class="summary">
+        <h2>測試摘要</h2>
+        <ul>
+            <li>總測試套件: 1</li>
+            <li>通過: 0</li>
+            <li>失敗: 1</li>
+            <li>超時: 0</li>
+            <li>錯誤: 0</li>
+            <li>成功率: 0.0%</li>
+        </ul>
+    </div>
+    
+    <div class="test-suites">
+        <h2>測試套件詳情</h2>
+
+        <div class="test-suite failed">
+            <h3>stress_and_stability</h3>
+            <p>狀態: <strong>failed</strong></p>
+            <p>測試檔案: tests/stress/test_system_stress_and_stability.py</p>
+            <p>執行時間: 0.45 秒</p>
+            
+            <div class="details">
+<h4>錯誤:</h4><ul><li>測試失敗，返回碼: 4</li></ul><h4>錯誤輸出:</h4><pre>ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]
+__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests\integration\results/stress_and_stability_results.json
+  inifile: C:\Users\ariel\.kiro\pyproject.toml
+  rootdir: C:\Users\ariel\.kiro
+
+</pre>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

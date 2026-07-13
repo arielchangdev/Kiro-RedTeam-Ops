@@ -1,0 +1,42 @@
+# E2E Testing Requirements
+# Core testing framework
+pytest>=7.0.0
+pytest-asyncio>=0.21.0
+pytest-mock>=3.10.0
+pytest-timeout>=2.1.0
+pytest-json-report>=1.5.0
+
+# Web testing
+selenium>=4.0.0
+fastapi[all]>=0.100.0
+httpx>=0.24.0
+websockets>=11.0.0
+
+# Database testing
+pymongo>=4.0.0
+motor>=3.0.0
+
+# Performance monitoring
+psutil>=5.9.0
+
+# Data handling
+pydantic>=2.0.0
+python-multipart>=0.0.6
+
+# Development and debugging
+ipdb>=0.13.0
+pytest-html>=3.1.0
+pytest-cov>=4.0.0
+
+# Security testing
+cryptography>=41.0.0
+python-jose[cryptography]>=3.3.0
+
+# File handling
+aiofiles>=23.0.0
+python-magic>=0.4.27
+
+# Utilities
+python-dotenv>=1.0.0
+click>=8.0.0
+rich>=13.0.0

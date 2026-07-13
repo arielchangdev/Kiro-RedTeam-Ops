@@ -1,0 +1,380 @@
+networks:
+  redteam-network:
+    driver: bridge
+    ipam:
+      config:
+      - subnet: 172.20.0.0/16
+services:
+  alertmanager:
+    command:
+    - --config.file=/etc/alertmanager/alertmanager.yml
+    - --storage.path=/alertmanager
+    - --web.external-url=http://localhost:9093
+    - --cluster.advertise-address=0.0.0.0:9093
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test:
+      - CMD
+      - wget
+      - --no-verbose
+      - --tries=1
+      - --spider
+      - http://localhost:9093/-/healthy
+      timeout: 10s
+    image: prom/alertmanager:v0.26.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=alertmanager
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 9093:9093
+    restart: unless-stopped
+    volumes:
+    - ./docker/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    - alertmanager_data:/alertmanager
+  cadvisor:
+    devices:
+    - /dev/kmsg
+    image: gcr.io/cadvisor/cadvisor:v0.47.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=cadvisor
+        max-file: '2'
+        max-size: 5m
+    networks:
+    - redteam-network
+    ports:
+    - 8080:8080
+    privileged: true
+    restart: unless-stopped
+    volumes:
+    - /:/rootfs:ro
+    - /var/run:/var/run:ro
+    - /sys:/sys:ro
+    - /var/lib/docker/:/var/lib/docker:ro
+    - /dev/disk/:/dev/disk:ro
+  fluentd:
+    image: fluent/fluentd:v1.16-debian-1
+    logging:
+      driver: json-file
+      options:
+        labels: service=fluentd
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 24224:24224
+    - 24224:24224/udp
+    restart: unless-stopped
+    volumes:
+    - ./docker/fluentd/fluent.conf:/fluentd/etc/fluent.conf:ro
+    - ./logs/fluentd:/var/log/fluentd
+  grafana:
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.4'
+          memory: 192m
+    environment:
+    - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin123}
+    - GF_USERS_ALLOW_SIGN_UP=false
+    - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+    - GF_FEATURE_TOGGLES_ENABLE=publicDashboards
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 30s
+      test:
+      - CMD-SHELL
+      - wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit
+        1
+      timeout: 10s
+    image: grafana/grafana:10.1.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=grafana
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 3000:3000
+    restart: unless-stopped
+    volumes:
+    - grafana_data:/var/lib/grafana
+    - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    - ./docker/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+  mongo-express:
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+    - ME_CONFIG_MONGODB_SERVER=mongodb
+    - ME_CONFIG_MONGODB_PORT=27017
+    - ME_CONFIG_MONGODB_ADMINUSERNAME=${MONGO_ROOT_USERNAME:-admin}
+    - ME_CONFIG_MONGODB_ADMINPASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+    - ME_CONFIG_BASICAUTH_USERNAME=admin
+    - ME_CONFIG_BASICAUTH_PASSWORD=admin123
+    image: mongo-express:1.0.0
+    logging:
+      driver: json-file
+      options:
+        max-file: '2'
+        max-size: 5m
+    networks:
+    - redteam-network
+    ports:
+    - 8081:8081
+    profiles:
+    - development
+    restart: unless-stopped
+  mongodb:
+    deploy:
+      resources:
+        limits:
+          cpus: '0.8'
+          memory: 512m
+    environment:
+    - MONGO_INITDB_DATABASE=redteam_automation
+    - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+    - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+    healthcheck:
+      interval: 45s
+      retries: 5
+      start_period: 60s
+      test:
+      - CMD
+      - mongosh
+      - --quiet
+      - --eval
+      - db.adminCommand('ping').ok
+      timeout: 20s
+    image: mongo:7.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=mongodb
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 27017:27017
+    restart: unless-stopped
+    volumes:
+    - mongodb_data:/data/db
+    - mongodb_config:/data/configdb
+    - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
+  mongodb-exporter:
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+    - MONGODB_URI=mongodb://mongodb:27017
+    image: percona/mongodb_exporter:0.39.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=mongodb-exporter
+        max-file: '2'
+        max-size: 5m
+    networks:
+    - redteam-network
+    ports:
+    - 9216:9216
+    restart: unless-stopped
+  node-exporter:
+    command:
+    - --path.procfs=/host/proc
+    - --path.rootfs=/rootfs
+    - --path.sysfs=/host/sys
+    - --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
+    image: prom/node-exporter:v1.6.1
+    logging:
+      driver: json-file
+      options:
+        labels: service=node-exporter
+        max-file: '2'
+        max-size: 5m
+    networks:
+    - redteam-network
+    ports:
+    - 9100:9100
+    restart: unless-stopped
+    volumes:
+    - /proc:/host/proc:ro
+    - /sys:/host/sys:ro
+    - /:/rootfs:ro
+  prometheus:
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+    - --web.console.libraries=/etc/prometheus/console_libraries
+    - --web.console.templates=/etc/prometheus/consoles
+    - --storage.tsdb.retention.time=15d
+    - --web.enable-lifecycle
+    - --web.enable-admin-api
+    - --log.level=warn
+    deploy:
+      resources:
+        limits:
+          cpus: '0.6'
+          memory: 384m
+    healthcheck:
+      interval: 60s
+      retries: 5
+      start_period: 60s
+      test:
+      - CMD
+      - wget
+      - --no-verbose
+      - --tries=1
+      - --spider
+      - --timeout=30
+      - http://localhost:9090/-/healthy
+      timeout: 30s
+    image: prom/prometheus:v2.47.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=prometheus
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 9090:9090
+    restart: unless-stopped
+    volumes:
+    - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - ./docker/prometheus/rules:/etc/prometheus/rules:ro
+    - prometheus_data:/prometheus
+  redis:
+    command: redis-server /usr/local/etc/redis/redis.conf
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256m
+    healthcheck:
+      interval: 30s
+      retries: 5
+      start_period: 20s
+      test:
+      - CMD
+      - redis-cli
+      - --no-auth-warning
+      - ping
+      timeout: 15s
+    image: redis:7.2-alpine
+    logging:
+      driver: json-file
+      options:
+        labels: service=redis
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 6379:6379
+    restart: unless-stopped
+    volumes:
+    - redis_data:/data
+    - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+  redis-exporter:
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+    - REDIS_ADDR=redis://redis:6379
+    image: oliver006/redis_exporter:v1.55.0
+    logging:
+      driver: json-file
+      options:
+        labels: service=redis-exporter
+        max-file: '2'
+        max-size: 5m
+    networks:
+    - redteam-network
+    ports:
+    - 9121:9121
+    restart: unless-stopped
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024m
+    environment:
+    - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD:-admin123}@mongodb:27017/redteam_automation?authSource=admin&retryWrites=true&w=majority
+    - REDIS_URL=redis://redis:6379/0
+    - SECRET_KEY=${SECRET_KEY:-your-super-secret-key-change-this-in-production-at-least-32-chars}
+    - DEBUG=${DEBUG:-false}
+    - ENVIRONMENT=${ENVIRONMENT:-development}
+    - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    - HEALTH_CHECK_TIMEOUT=30
+    - DB_CONNECTION_TIMEOUT=30
+    - REDIS_CONNECTION_TIMEOUT=10
+    - STARTUP_TIMEOUT=180
+    healthcheck:
+      interval: 45s
+      retries: 5
+      start_period: 90s
+      test:
+      - CMD
+      - curl
+      - -f
+      - --connect-timeout
+      - '30'
+      - --max-time
+      - '30'
+      - http://localhost:8000/health
+      timeout: 30s
+    logging:
+      driver: json-file
+      options:
+        labels: service=redteam-api
+        max-file: '3'
+        max-size: 10m
+    networks:
+    - redteam-network
+    ports:
+    - 8000:8000
+    restart: unless-stopped
+    volumes:
+    - ./storage:/app/storage
+    - ./logs:/app/logs
+    - ./data:/app/data
+volumes:
+  alertmanager_data:
+    driver: local
+  grafana_data:
+    driver: local
+  mongodb_config:
+    driver: local
+  mongodb_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  redis_data:
+    driver: local

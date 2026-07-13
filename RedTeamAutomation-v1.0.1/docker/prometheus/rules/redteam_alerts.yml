@@ -1,0 +1,208 @@
+groups:
+  - name: redteam_api_alerts
+    rules:
+      # API服務可用性告警
+      - alert: RedTeamAPIDown
+        expr: up{job="redteam-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redteam-api
+        annotations:
+          summary: "紅隊自動化API服務不可用"
+          description: "紅隊自動化API服務已停止回應超過1分鐘"
+
+      # API回應時間告警
+      - alert: RedTeamAPIHighResponseTime
+        expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="redteam-api"}[5m])) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+          service: redteam-api
+        annotations:
+          summary: "API回應時間過高"
+          description: "API 95%回應時間超過500ms，當前值: {{ $value }}s"
+
+      # API錯誤率告警
+      - alert: RedTeamAPIHighErrorRate
+        expr: rate(http_requests_total{job="redteam-api",status=~"5.."}[5m]) / rate(http_requests_total{job="redteam-api"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          service: redteam-api
+        annotations:
+          summary: "API錯誤率過高"
+          description: "API 5xx錯誤率超過5%，當前值: {{ $value | humanizePercentage }}"
+
+      # 演練執行失敗告警
+      - alert: RedTeamExerciseFailureRate
+        expr: rate(redteam_exercise_failures_total[10m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: redteam-orchestration
+        annotations:
+          summary: "紅隊演練失敗率過高"
+          description: "紅隊演練失敗率超過閾值，當前失敗率: {{ $value }}/min"
+
+  - name: system_alerts
+    rules:
+      # CPU使用率告警
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "系統CPU使用率過高"
+          description: "實例 {{ $labels.instance }} CPU使用率超過80%，當前值: {{ $value }}%"
+
+      # 記憶體使用率告警
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "系統記憶體使用率過高"
+          description: "實例 {{ $labels.instance }} 記憶體使用率超過85%，當前值: {{ $value }}%"
+
+      # 磁碟空間告警
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "磁碟空間不足"
+          description: "實例 {{ $labels.instance }} 磁碟 {{ $labels.mountpoint }} 使用率超過85%，當前值: {{ $value }}%"
+
+      # 磁碟空間嚴重不足
+      - alert: CriticalDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "磁碟空間嚴重不足"
+          description: "實例 {{ $labels.instance }} 磁碟 {{ $labels.mountpoint }} 使用率超過95%，當前值: {{ $value }}%"
+
+  - name: database_alerts
+    rules:
+      # MongoDB服務告警
+      - alert: MongoDBDown
+        expr: up{job="mongodb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: mongodb
+        annotations:
+          summary: "MongoDB服務不可用"
+          description: "MongoDB服務已停止回應超過1分鐘"
+
+      # MongoDB連線數告警
+      - alert: MongoDBHighConnections
+        expr: mongodb_connections{state="current"} / mongodb_connections{state="available"} > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          service: mongodb
+        annotations:
+          summary: "MongoDB連線數過高"
+          description: "MongoDB連線使用率超過80%，當前連線數: {{ $value }}"
+
+      # Redis服務告警
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis服務不可用"
+          description: "Redis服務已停止回應超過1分鐘"
+
+      # Redis記憶體使用告警
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis記憶體使用率過高"
+          description: "Redis記憶體使用率超過90%，當前值: {{ $value | humanizePercentage }}"
+
+  - name: container_alerts
+    rules:
+      # 容器重啟告警
+      - alert: ContainerRestarting
+        expr: rate(container_start_time_seconds[10m]) > 0
+        for: 5m
+        labels:
+          severity: warning
+          component: container
+        annotations:
+          summary: "容器頻繁重啟"
+          description: "容器 {{ $labels.name }} 在過去10分鐘內重啟了 {{ $value }} 次"
+
+      # 容器記憶體使用告警
+      - alert: ContainerHighMemoryUsage
+        expr: (container_memory_usage_bytes / container_spec_memory_limit_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: container
+        annotations:
+          summary: "容器記憶體使用率過高"
+          description: "容器 {{ $labels.name }} 記憶體使用率超過90%，當前值: {{ $value }}%"
+
+      # 容器CPU使用告警
+      - alert: ContainerHighCPUUsage
+        expr: (rate(container_cpu_usage_seconds_total[5m]) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: container
+        annotations:
+          summary: "容器CPU使用率過高"
+          description: "容器 {{ $labels.name }} CPU使用率超過80%，當前值: {{ $value }}%"
+
+  - name: security_alerts
+    rules:
+      # 安全事件告警
+      - alert: SecurityViolationDetected
+        expr: increase(redteam_security_violations_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          component: security
+        annotations:
+          summary: "檢測到安全違規事件"
+          description: "在過去5分鐘內檢測到 {{ $value }} 個安全違規事件"
+
+      # 未授權存取告警
+      - alert: UnauthorizedAccessAttempt
+        expr: increase(redteam_unauthorized_access_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "檢測到未授權存取嘗試"
+          description: "在過去5分鐘內檢測到 {{ $value }} 次未授權存取嘗試"
+
+      # 異常登入告警
+      - alert: AbnormalLoginActivity
+        expr: increase(redteam_failed_logins_total[10m]) > 10
+        for: 2m
+        labels:
+          severity: warning
+          component: security
+        annotations:
+          summary: "檢測到異常登入活動"
+          description: "在過去10分鐘內檢測到 {{ $value }} 次失敗登入嘗試"

@@ -1,0 +1,89 @@
+version: '3.8'
+
+# Minimal Docker Compose configuration for Red Team Automation
+# Contains only essential services for basic functionality
+
+networks:
+  redteam-network:
+    driver: bridge
+
+services:
+  # Core Database
+  mongodb:
+    image: mongo:7.0
+    container_name: redteam-mongodb-minimal
+    environment:
+      - MONGO_INITDB_DATABASE=redteam_automation
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - redteam-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # Core Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: redteam-redis-minimal
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - redteam-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # Core API Service
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: redteam-api-minimal
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD:-admin123}@mongodb:27017/redteam_automation?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-your-super-secret-key-change-this-in-production-at-least-32-chars}
+      - DEBUG=${DEBUG:-false}
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    networks:
+      - redteam-network
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 45s
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local

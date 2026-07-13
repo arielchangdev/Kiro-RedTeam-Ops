@@ -1,0 +1,42 @@
+.App {
+  text-align: left;
+}
+
+.App-header {
+  background-color: #282c34;
+  padding: 20px;
+  color: white;
+}
+
+.App-link {
+  color: #61dafb;
+}
+
+/* 全域樣式調整 */
+.zh-tw .ant-layout {
+  min-height: 100vh;
+}
+
+.zh-tw .ant-layout-header {
+  background: #001529;
+  padding: 0 24px;
+}
+
+.zh-tw .ant-layout-content {
+  margin: 24px 16px;
+  padding: 24px;
+  background: #fff;
+  min-height: 280px;
+}
+
+.zh-tw .ant-layout-sider {
+  background: #001529;
+}
+
+/* 響應式設計 */
+@media (max-width: 768px) {
+  .zh-tw .ant-layout-content {
+    margin: 16px 8px;
+    padding: 16px;
+  }
+}

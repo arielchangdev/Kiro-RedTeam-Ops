@@ -1,0 +1,30 @@
+{
+  "start_time": "2025-10-25T20:02:29.106993",
+  "test_suites": {
+    "stress_and_stability": {
+      "start_time": "2025-10-25T20:02:29.361669",
+      "status": "failed",
+      "test_file": "tests/stress/test_system_stress_and_stability.py",
+      "timeout": 300,
+      "output": "",
+      "errors": [
+        "測試失敗，返回碼: 4"
+      ],
+      "test_results": {},
+      "duration": 0.45435190200805664,
+      "return_code": 4,
+      "stderr": "ERROR: usage: __main__.py [options] [file_or_dir] [file_or_dir] [...]\n__main__.py: error: unrecognized arguments: --json-report --json-report-file=tests\\integration\\results/stress_and_stability_results.json\n  inifile: C:\\Users\\ariel\\.kiro\\pyproject.toml\n  rootdir: C:\\Users\\ariel\\.kiro\n\n",
+      "end_time": "2025-10-25T20:02:29.816021"
+    }
+  },
+  "overall_status": "failed",
+  "errors": [],
+  "summary": {
+    "total_suites": 1,
+    "passed_suites": 0,
+    "failed_suites": 1,
+    "timeout_suites": 0,
+    "error_suites": 0,
+    "success_rate": 0.0
+  }
+}

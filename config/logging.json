@@ -1,0 +1,86 @@
+{
+  "log_level": "INFO",
+  "log_format": "%(asctime)s - %(name)s - %(levelname)s - [%(category)s] - %(message)s",
+  "date_format": "%Y-%m-%d %H:%M:%S",
+  "log_dir": "logs",
+  "enable_file_logging": true,
+  "enable_console_logging": true,
+  "enable_structured_logging": true,
+  "structured_format": "json",
+  "rotation_config": {
+    "max_bytes": 10485760,
+    "backup_count": 5,
+    "when": "midnight",
+    "interval": 1,
+    "encoding": "utf-8"
+  },
+  "category_configs": {
+    "system": {
+      "level": "INFO",
+      "file": "system.log",
+      "enable_rotation": true
+    },
+    "security": {
+      "level": "WARNING",
+      "file": "security.log",
+      "enable_rotation": true,
+      "enable_alerting": true
+    },
+    "api": {
+      "level": "INFO",
+      "file": "api.log",
+      "enable_rotation": true,
+      "include_request_id": true
+    },
+    "database": {
+      "level": "WARNING",
+      "file": "database.log",
+      "enable_rotation": true,
+      "mask_queries": true
+    },
+    "monitoring": {
+      "level": "INFO",
+      "file": "monitoring.log",
+      "enable_rotation": true
+    },
+    "exercise": {
+      "level": "INFO",
+      "file": "exercise.log",
+      "enable_rotation": true,
+      "include_exercise_id": true
+    },
+    "audit": {
+      "level": "INFO",
+      "file": "audit.log",
+      "enable_rotation": true,
+      "retention_days": 365
+    },
+    "performance": {
+      "level": "INFO",
+      "file": "performance.log",
+      "enable_rotation": true,
+      "include_metrics": true
+    },
+    "error": {
+      "level": "ERROR",
+      "file": "error.log",
+      "enable_rotation": true,
+      "include_stack_trace": true
+    }
+  },
+  "enable_data_masking": true,
+  "sensitive_fields": [
+    "password",
+    "api_key",
+    "token",
+    "secret",
+    "private_key",
+    "session_id",
+    "credit_card",
+    "ssn",
+    "id_number"
+  ],
+  "async_logging": true,
+  "buffer_size": 1000,
+  "flush_interval": 1.0
+}

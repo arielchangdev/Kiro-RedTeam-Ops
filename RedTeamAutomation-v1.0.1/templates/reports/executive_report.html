@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理層摘要報告 - {{ metadata.target_name }}</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 25px;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 2.8em;
+            font-weight: 300;
+        }
+        .executive-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        .risk-score {
+            display: inline-block;
+            padding: 15px 30px;
+            border-radius: 25px;
+            color: white;
+            font-weight: bold;
+            font-size: 1.5em;
+            margin: 20px 0;
+        }
+        .risk-critical { background-color: #e74c3c; }
+        .risk-high { background-color: #e67e22; }
+        .risk-medium { background-color: #f39c12; }
+        .risk-low { background-color: #27ae60; }
+        .risk-info { background-color: #3498db; }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+        .metric-card {
+            background: white;
+            color: #2c3e50;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .metric-card h3 {
+            margin: 0 0 15px 0;
+            font-size: 2.5em;
+            color: #3498db;
+        }
+        .metric-card p {
+            margin: 0;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+        .recommendations {
+            background: #ecf0f1;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+        .recommendations h3 {
+            color: #2c3e50;
+            margin-top: 0;
+        }
+        .recommendation-item {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #3498db;
+        }
+        .priority-critical { border-left-color: #e74c3c; }
+        .priority-high { border-left-color: #e67e22; }
+        .priority-medium { border-left-color: #f39c12; }
+        .priority-low { border-left-color: #27ae60; }
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 2px solid #bdc3c7;
+            text-align: center;
+            color: #7f8c8d;
+        }
+         
+</style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>管理層摘要報告</h1>
+            <p>目標組織: {{ metadata.target_name }}</p>
+        </div>
+
+        <!-- Executive Summary -->
+        {% if sections.executive_summary %}
+        <div class="executive-summary">
+            <h2 style="margin-top: 0;">執行摘要</h2>
+            <p>本次紅隊演練針對 {{ metadata.target_name }} 進行了全面的安全評估。演練歷時 {{ sections.executive_summary.key_metrics.duration_hours }} 小時，發現了 {{ sections.executive_summary.key_metrics.total_findings }} 項安全問題，其中 {{ sections.executive_summary.key_metrics.critical_high_findings }} 項為高危或極高危漏洞。</p>
+            
+            <div class="risk-score risk-{{ sections.executive_summary.risk_level | lower | replace('風險', '') }}">
+                整體風險等級: {{ sections.executive_summary.risk_level }}
+            </div>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="metrics">
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.key_metrics.risk_score }}</h3>
+                <p>風險評分</p>
+            </div>
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.key_metrics.total_findings }}</h3>
+                <p>總發現數</p>
+            </div>
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.key_metrics.critical_high_findings }}</h3>
+                <p>高危發現</p>
+            </div>
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.key_metrics.success_rate_percentage }}%</h3>
+                <p>攻擊成功率</p>
+            </div>
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.key_metrics.coverage_percentage }}%</h3>
+                <p>目標覆蓋率</p>
+            </div>
+            <div class="metric-card">
+                <h3>{{ sections.executive_summary.attack_paths_discovered }}</h3>
+                <p>攻擊路徑</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recommendations -->
+        {% if sections.recommendations %}
+        <div class="recommendations">
+            <h3>關鍵修復建議</h3>
+            <p>基於本次演練結果，我們提出以下 {{ sections.recommendations.total_recommendations }} 項修復建議，按優先順序排列：</p>
+            
+            {% for priority in ['critical', 'high', 'medium'] %}
+                {% if sections.recommendations.recommendations_by_priority[priority] %}
+                    {% for rec in sections.recommendations.recommendations_by_priority[priority][:3] %}
+                    <div class="recommendation-item priority-{{ priority }}">
+                        <h4 style="margin: 0 0 10px 0; color: #2c3e50;">{{ rec.title }}</h4>
+                        <p style="margin: 0 0 10px 0;">{{ rec.description }}</p>
+                        <p style="margin: 0; font-size: 0.9em; color: #7f8c8d;">
+                            <strong>優先順序:</strong> {{ rec.priority | upper }} | 
+                            <strong>實作難度:</strong> {{ rec.effort_level }} | 
+                            <strong>預估成本:</strong> {{ rec.cost_estimate }}
+                        </p>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+
+            <h4>實作時程建議</h4>
+            <ul>
+                {% if sections.recommendations.implementation_timeline.immediate %}
+                <li><strong>立即執行 (1-7天):</strong> {{ sections.recommendations.implementation_timeline.immediate | length }} 項建議</li>
+                {% endif %}
+                {% if sections.recommendations.implementation_timeline.short_term %}
+                <li><strong>短期執行 (1-4週):</strong> {{ sections.recommendations.implementation_timeline.short_term | length }} 項建議</li>
+                {% endif %}
+                {% if sections.recommendations.implementation_timeline.medium_term %}
+                <li><strong>中期執行 (1-3個月):</strong> {{ sections.recommendations.implementation_timeline.medium_term | length }} 項建議</li>
+                {% endif %}
+                {% if sections.recommendations.implementation_timeline.long_term %}
+                <li><strong>長期執行 (3個月以上):</strong> {{ sections.recommendations.implementation_timeline.long_term | length }} 項建議</li>
+                {% endif %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>紅隊演練自動化系統</strong></p>
+            <p>報告生成時間: {{ metadata.generated_at }} | 演練ID: {{ metadata.exercise_id }}</p>
+            <p>此報告包含敏感安全資訊，請妥善保管並限制存取權限</p>
+        </div>
+    </div>
+</body>
+</html>

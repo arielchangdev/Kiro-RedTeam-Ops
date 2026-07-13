@@ -1,0 +1,139 @@
+version: '3.8'
+
+# Testing environment overrides
+services:
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    environment:
+      - DEBUG=true
+      - ENVIRONMENT=testing
+      - LOG_LEVEL=DEBUG
+      - TESTING=true
+    volumes:
+      - .:/app:cached
+      - test_storage:/app/storage
+      - test_logs:/app/logs
+    command: ["python", "-m", "pytest", "-v", "--cov=src", "--cov-report=html", "--cov-report=term"]
+    depends_on:
+      mongodb-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    networks:
+      - redteam-test-network
+    profiles:
+      - testing
+
+  # Test database
+  mongodb-test:
+    image: mongo:7.0
+    environment:
+      - MONGO_INITDB_DATABASE=redteam_test
+    volumes:
+      - mongodb_test_data:/data/db
+    networks:
+      - redteam-test-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    profiles:
+      - testing
+
+  # Test cache
+  redis-test:
+    image: redis:7.2-alpine
+    volumes:
+      - redis_test_data:/data
+    networks:
+      - redteam-test-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    profiles:
+      - testing
+
+  # Test runner for different test suites
+  unit-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - ENVIRONMENT=testing
+      - TESTING=true
+    volumes:
+      - .:/app:cached
+      - test_coverage:/app/htmlcov
+    command: ["python", "-m", "pytest", "tests/", "-v", "--cov=src", "--cov-report=html", "--cov-report=term"]
+    networks:
+      - redteam-test-network
+    profiles:
+      - testing
+
+  integration-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - ENVIRONMENT=testing
+      - TESTING=true
+      - MONGODB_URL=mongodb://mongodb-test:27017/redteam_test
+      - REDIS_URL=redis://redis-test:6379
+    volumes:
+      - .:/app:cached
+    command: ["python", "-m", "pytest", "tests/", "-v", "-m", "integration"]
+    depends_on:
+      mongodb-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    networks:
+      - redteam-test-network
+    profiles:
+      - testing
+
+  e2e-tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - ENVIRONMENT=testing
+      - TESTING=true
+      - MONGODB_URL=mongodb://mongodb-test:27017/redteam_test
+      - REDIS_URL=redis://redis-test:6379
+    volumes:
+      - .:/app:cached
+    command: ["python", "-m", "pytest", "tests/e2e/", "-v"]
+    depends_on:
+      mongodb-test:
+        condition: service_healthy
+      redis-test:
+        condition: service_healthy
+    networks:
+      - redteam-test-network
+    profiles:
+      - testing
+
+volumes:
+  mongodb_test_data:
+    driver: local
+  redis_test_data:
+    driver: local
+  test_storage:
+    driver: local
+  test_logs:
+    driver: local
+  test_coverage:
+    driver: local
+
+networks:
+  redteam-test-network:
+    driver: bridge

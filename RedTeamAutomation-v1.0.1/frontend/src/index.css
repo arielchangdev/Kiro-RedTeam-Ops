@@ -1,0 +1,24 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif, 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* 繁體中文字體優化 */
+.zh-tw {
+  font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', 
+               -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Ant Design 繁體中文樣式調整 */
+.ant-typography {
+  font-family: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans TC', sans-serif;
+}

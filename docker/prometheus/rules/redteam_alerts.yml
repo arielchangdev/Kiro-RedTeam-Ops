@@ -1,0 +1,51 @@
+groups:
+  - name: redteam_api_alerts
+    rules:
+      # API服務可用性告警 (簡化版)
+      - alert: RedTeamAPIDown
+        expr: up{job="redteam-api-health"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: redteam-api
+        annotations:
+          summary: "紅隊自動化API服務不可用"
+          description: "紅隊自動化API服務已停止回應超過2分鐘"
+
+  - name: system_alerts
+    rules:
+      # 磁碟空間嚴重不足 (僅保留關鍵告警)
+      - alert: CriticalDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "磁碟空間嚴重不足"
+          description: "實例 {{ $labels.instance }} 磁碟 {{ $labels.mountpoint }} 使用率超過95%，當前值: {{ $value }}%"
+
+  - name: database_alerts
+    rules:
+      # MongoDB服務告警 (簡化版)
+      - alert: MongoDBDown
+        expr: up{job="mongodb"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: mongodb
+        annotations:
+          summary: "MongoDB服務不可用"
+          description: "MongoDB服務已停止回應超過3分鐘"
+
+      # Redis服務告警 (簡化版)
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis服務不可用"
+          description: "Redis服務已停止回應超過3分鐘"
+

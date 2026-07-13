@@ -1,0 +1,27 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "workers": 4,
+    "max_requests": 1000,
+    "max_requests_jitter": 100,
+    "timeout_keep_alive": 5,
+    "limit_concurrency": 100
+  },
+  "database": {
+    "pool_size": 20,
+    "max_overflow": 10,
+    "pool_timeout": 30,
+    "pool_recycle": 3600
+  },
+  "cache": {
+    "backend": "redis",
+    "default_timeout": 300,
+    "key_prefix": "redteam_cache"
+  },
+  "logging": {
+    "level": "INFO",
+    "format": "json",
+    "rotation": "100MB"
+  }
+}

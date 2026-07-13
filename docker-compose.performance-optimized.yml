@@ -1,0 +1,82 @@
+networks:
+  redteam-network:
+    driver: bridge
+services:
+  mongodb:
+    command:
+    - mongod
+    - --wiredTigerCacheSizeGB
+    - '0.5'
+    - --wiredTigerCollectionBlockCompressor
+    - snappy
+    container_name: mongodb-optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '0.8'
+          memory: 512m
+    image: mongo:5.0
+    ports:
+    - 27017:27017
+  prometheus:
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.path=/prometheus
+    - --storage.tsdb.retention.time=15d
+    - --web.console.libraries=/etc/prometheus/console_libraries
+    - --web.console.templates=/etc/prometheus/consoles
+    container_name: prometheus-optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '0.6'
+          memory: 384m
+    image: prom/prometheus:latest
+    ports:
+    - 9090:9090
+  redis:
+    command:
+    - redis-server
+    - --maxmemory
+    - 256mb
+    - --maxmemory-policy
+    - allkeys-lru
+    - --timeout
+    - '300'
+    container_name: redis-optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256m
+    image: redis:7-alpine
+    ports:
+    - 6379:6379
+  redteam-api:
+    container_name: redteam-api-optimized
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024m
+        reservations:
+          cpus: '0.5'
+          memory: 512m
+    environment:
+    - WORKERS=4
+    - MAX_REQUESTS=1000
+    - TIMEOUT_KEEP_ALIVE=5
+    healthcheck:
+      interval: 30s
+      retries: 3
+      start_period: 40s
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:8000/health
+      timeout: 10s
+    image: redteam-automation:latest
+    ports:
+    - 8000:8000
+version: '3.8'

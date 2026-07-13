@@ -1,0 +1,127 @@
+version: '3.8'
+
+# Core Services Only - Minimal Red Team Automation Configuration
+# This configuration includes only the essential services needed for basic functionality
+# Suitable for development, testing, and resource-constrained environments
+
+networks:
+  redteam-core:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/16
+
+services:
+  # Core Database - MongoDB
+  mongodb:
+    image: mongo:7.0
+    container_name: redteam-mongodb-core
+    environment:
+      - MONGO_INITDB_DATABASE=redteam_automation
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "${MONGODB_PORT:-27017}:27017"
+    networks:
+      - redteam-core
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  # Core Cache - Redis
+  redis:
+    image: redis:7.2-alpine
+    container_name: redteam-redis-core
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - redteam-core
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+  # Core API Service
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: redteam-api-core
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD:-admin123}@mongodb:27017/redteam_automation?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-your-super-secret-key-change-this-in-production-at-least-32-chars}
+      - DEBUG=${DEBUG:-false}
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - HEALTH_CHECK_TIMEOUT=20
+      - DB_CONNECTION_TIMEOUT=20
+      - REDIS_CONNECTION_TIMEOUT=10
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./data:/app/data
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - redteam-core
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--connect-timeout", "10", "--max-time", "15", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local

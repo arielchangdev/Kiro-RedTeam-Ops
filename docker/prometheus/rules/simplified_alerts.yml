@@ -1,0 +1,100 @@
+groups:
+  - name: core_service_alerts
+    rules:
+      # Critical: API服務不可用
+      - alert: RedTeamAPIDown
+        expr: up{job="redteam-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: redteam-api
+          component: core
+        annotations:
+          summary: "紅隊自動化API服務不可用"
+          description: "紅隊自動化API服務已停止回應超過2分鐘。請檢查服務狀態。"
+          runbook_url: "https://docs.redteam-automation.com/troubleshooting/api-down"
+
+      # Critical: MongoDB服務不可用
+      - alert: MongoDBDown
+        expr: up{job="mongodb"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: mongodb
+          component: database
+        annotations:
+          summary: "MongoDB資料庫服務不可用"
+          description: "MongoDB服務已停止回應超過3分鐘。資料存取將受到影響。"
+          runbook_url: "https://docs.redteam-automation.com/troubleshooting/mongodb-down"
+
+      # Critical: Redis服務不可用
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: redis
+          component: cache
+        annotations:
+          summary: "Redis快取服務不可用"
+          description: "Redis服務已停止回應超過3分鐘。快取功能將受到影響。"
+          runbook_url: "https://docs.redteam-automation.com/troubleshooting/redis-down"
+
+  - name: system_resource_alerts
+    rules:
+      # Warning: 磁碟空間不足
+      - alert: DiskSpaceLow
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "磁碟空間不足"
+          description: "實例 {{ $labels.instance }} 磁碟 {{ $labels.mountpoint }} 使用率超過85%，當前值: {{ $value | humanizePercentage }}"
+
+      # Critical: 磁碟空間嚴重不足
+      - alert: DiskSpaceCritical
+        expr: (1 - (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"})) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "磁碟空間嚴重不足"
+          description: "實例 {{ $labels.instance }} 磁碟 {{ $labels.mountpoint }} 使用率超過95%，當前值: {{ $value | humanizePercentage }}。請立即清理磁碟空間。"
+
+      # Warning: 記憶體使用率高
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "記憶體使用率過高"
+          description: "實例 {{ $labels.instance }} 記憶體使用率超過85%，當前值: {{ $value | humanizePercentage }}"
+
+  - name: monitoring_alerts
+    rules:
+      # Warning: Prometheus監控目標不可達
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: monitoring
+        annotations:
+          summary: "監控目標不可達"
+          description: "監控目標 {{ $labels.job }}/{{ $labels.instance }} 已停止回應超過5分鐘"
+
+      # Critical: Prometheus無法載入配置
+      - alert: PrometheusConfigReloadFailed
+        expr: prometheus_config_last_reload_successful == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: monitoring
+        annotations:
+          summary: "Prometheus配置重載失敗"
+          description: "Prometheus無法重載配置檔案。請檢查配置語法。"

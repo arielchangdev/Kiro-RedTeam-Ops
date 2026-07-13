@@ -1,0 +1,202 @@
+version: '3.8'
+
+# Test Environment Configuration for Red Team Automation
+# Optimized for automated testing, CI/CD, and integration testing
+
+networks:
+  redteam-test:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.23.0.0/16
+
+services:
+  # ===== CORE SERVICES FOR TESTING =====
+  
+  # Test Database
+  mongodb:
+    image: mongo:7.0
+    container_name: redteam-mongodb-test
+    environment:
+      - MONGO_INITDB_DATABASE=redteam_automation_test
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-testuser}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-testpass123}
+    volumes:
+      - mongodb_test_data:/data/db
+      - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${MONGODB_PORT:-27018}:27017"  # Different port to avoid conflicts
+    networks:
+      - redteam-test
+    restart: "no"  # Don't restart in test environment
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=mongodb,env=test"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  # Test Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: redteam-redis-test
+    command: redis-server --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_test_data:/data
+    ports:
+      - "${REDIS_PORT:-6380}:6379"  # Different port to avoid conflicts
+    networks:
+      - redteam-test
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=redis,env=test"
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: '0.1'
+
+  # Test API Service
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test  # Use test stage if multi-stage build
+    container_name: redteam-api-test
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-testuser}:${MONGO_ROOT_PASSWORD:-testpass123}@mongodb:27017/redteam_automation_test?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-test-secret-key-for-testing-only-not-secure}
+      - DEBUG=false
+      - ENVIRONMENT=test
+      - LOG_LEVEL=${LOG_LEVEL:-WARNING}
+      - HEALTH_CHECK_TIMEOUT=10
+      - DB_CONNECTION_TIMEOUT=15
+      - REDIS_CONNECTION_TIMEOUT=5
+      - TESTING=true
+      - WORKERS=1
+    volumes:
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./tests:/app/tests:ro
+    ports:
+      - "${API_PORT:-8001}:8000"  # Different port to avoid conflicts
+    networks:
+      - redteam-test
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: "no"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--connect-timeout", "5", "--max-time", "10", "http://localhost:8000/health"]
+      interval: 20s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+        labels: "service=redteam-api,env=test"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  # ===== TEST UTILITIES =====
+  
+  # Test Runner Container
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: redteam-test-runner
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-testuser}:${MONGO_ROOT_PASSWORD:-testpass123}@mongodb:27017/redteam_automation_test?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - API_BASE_URL=http://redteam-api:8000
+      - ENVIRONMENT=test
+      - LOG_LEVEL=INFO
+      - PYTEST_ARGS=${PYTEST_ARGS:--v --tb=short}
+    volumes:
+      - ./tests:/app/tests:ro
+      - ./src:/app/src:ro
+      - ./test-results:/app/test-results
+    networks:
+      - redteam-test
+    depends_on:
+      redteam-api:
+        condition: service_healthy
+    profiles:
+      - testing
+    command: ["python", "-m", "pytest", "/app/tests", "--junitxml=/app/test-results/junit.xml"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+        labels: "service=test-runner,env=test"
+
+  # Database Seeder for Tests
+  test-seeder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    container_name: redteam-test-seeder
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-testuser}:${MONGO_ROOT_PASSWORD:-testpass123}@mongodb:27017/redteam_automation_test?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=test
+    volumes:
+      - ./tests/fixtures:/app/fixtures:ro
+      - ./scripts:/app/scripts:ro
+    networks:
+      - redteam-test
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    profiles:
+      - testing
+    command: ["python", "/app/scripts/seed_test_data.py"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=test-seeder,env=test"
+
+volumes:
+  mongodb_test_data:
+    driver: local
+  redis_test_data:
+    driver: local

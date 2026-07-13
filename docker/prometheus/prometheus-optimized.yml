@@ -1,0 +1,23 @@
+global:
+  evaluation_interval: 30s
+  scrape_interval: 30s
+  scrape_timeout: 10s
+rule_files:
+- rules/optimized_alerts.yml
+scrape_configs:
+- job_name: redteam-api
+  metrics_path: /metrics
+  scrape_interval: 30s
+  static_configs:
+  - targets:
+    - redteam-api:8000
+- job_name: mongodb
+  scrape_interval: 60s
+  static_configs:
+  - targets:
+    - mongodb:27017
+- job_name: redis
+  scrape_interval: 60s
+  static_configs:
+  - targets:
+    - redis:6379

@@ -1,0 +1,114 @@
+{
+  "test_info": {
+    "test_type": "system_configuration_optimization",
+    "timestamp": "2025-10-25T20:01:47.293472",
+    "test_duration": "N/A"
+  },
+  "optimization_results": {
+    "docker_resources": {
+      "optimized": {
+        "memory_limit_mb": 1536,
+        "cpu_limit_percent": 80,
+        "memory_usage_mb": 1200,
+        "cpu_usage_percent": 60
+      },
+      "performance_improvement": 31.372549019607842,
+      "memory_improvement": 33.33333333333333,
+      "cpu_improvement": 29.411764705882355,
+      "baseline": {
+        "memory_limit_mb": 2048,
+        "cpu_limit_percent": 100,
+        "memory_usage_mb": 1800,
+        "cpu_usage_percent": 85
+      }
+    },
+    "database_pool": {
+      "optimized": {
+        "max_connections": 30,
+        "min_connections": 10,
+        "avg_connection_time": 0.08,
+        "connection_timeout_rate": 0.01,
+        "pool_utilization": 0.7
+      },
+      "performance_improvement": 63.33333333333333,
+      "connection_time_improvement": 46.666666666666664,
+      "timeout_reduction": 80.0,
+      "baseline": {
+        "max_connections": 50,
+        "min_connections": 5,
+        "avg_connection_time": 0.15,
+        "connection_timeout_rate": 0.05,
+        "pool_utilization": 0.85
+      }
+    },
+    "api_concurrency": {
+      "optimized": {
+        "max_workers": 20,
+        "request_queue_size": 200,
+        "avg_response_time": 0.15,
+        "throughput_rps": 80,
+        "error_rate": 0.01
+      },
+      "performance_improvement": 68.88888888888889,
+      "response_time_improvement": 40.0,
+      "throughput_improvement": 100.0,
+      "error_rate_reduction": 66.66666666666666,
+      "baseline": {
+        "max_workers": 10,
+        "request_queue_size": 100,
+        "avg_response_time": 0.25,
+        "throughput_rps": 40,
+        "error_rate": 0.03
+      }
+    },
+    "monitoring_resources": {
+      "optimized": {
+        "prometheus_memory_mb": 384,
+        "grafana_memory_mb": 192,
+        "scrape_interval": 30,
+        "retention_days": 15,
+        "metrics_count": 3000,
+        "query_response_time": 1.2
+      },
+      "performance_improvement": 38.5,
+      "memory_savings": 25.0,
+      "query_improvement": 52.0,
+      "baseline": {
+        "prometheus_memory_mb": 512,
+        "grafana_memory_mb": 256,
+        "scrape_interval": 15,
+        "retention_days": 30,
+        "metrics_count": 5000,
+        "query_response_time": 2.5
+      }
+    },
+    "startup_time": {
+      "optimized": {
+        "total_startup_time": 90,
+        "database_init_time": 20,
+        "api_service_time": 30,
+        "monitoring_setup_time": 25,
+        "dependency_wait_time": 15
+      },
+      "performance_improvement": 50.0,
+      "component_improvements": {
+        "database_init_time": 55.55555555555556,
+        "api_service_time": 50.0,
+        "monitoring_setup_time": 66.66666666666666,
+        "dependency_wait_time": 50.0
+      },
+      "baseline": {
+        "total_startup_time": 180,
+        "database_init_time": 45,
+        "api_service_time": 60,
+        "monitoring_setup_time": 75,
+        "dependency_wait_time": 30
+      }
+    }
+  },
+  "summary": {
+    "total_optimizations": 5,
+    "successful_optimizations": 5,
+    "avg_performance_improvement": 50.41895424836601
+  }
+}

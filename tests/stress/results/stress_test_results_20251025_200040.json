@@ -1,0 +1,23 @@
+{
+  "test_info": {
+    "start_time": "2025-10-25T20:00:40.633817",
+    "end_time": "2025-10-25T20:00:40.633817",
+    "test_type": "stress_and_stability"
+  },
+  "performance_metrics": {
+    "total_operations": 0,
+    "successful_operations": 0,
+    "failed_operations": 0,
+    "error_rate": 0.0,
+    "avg_response_time": 0,
+    "max_response_time": 0,
+    "min_response_time": 0
+  },
+  "resource_usage": {
+    "avg_memory_mb": 0,
+    "max_memory_mb": 0,
+    "avg_cpu_percent": 0,
+    "max_cpu_percent": 0
+  },
+  "test_status": "completed"
+}

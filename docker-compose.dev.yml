@@ -1,0 +1,255 @@
+version: '3.8'
+
+# Development Environment Configuration for Red Team Automation
+# Includes development tools, debug settings, and live reload capabilities
+
+networks:
+  redteam-dev:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16
+
+services:
+  # ===== CORE SERVICES =====
+  
+  # Development Database
+  mongodb:
+    image: mongo:7.0
+    container_name: redteam-mongodb-dev
+    environment:
+      - MONGO_INITDB_DATABASE=redteam_automation_dev
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_ROOT_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+    volumes:
+      - mongodb_dev_data:/data/db
+      - mongodb_dev_config:/data/configdb
+      - ./docker/mongodb/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${MONGODB_PORT:-27017}:27017"
+    networks:
+      - redteam-dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service=mongodb,env=development"
+
+  # Development Cache
+  redis:
+    image: redis:7.2-alpine
+    container_name: redteam-redis-dev
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru --loglevel verbose
+    volumes:
+      - redis_dev_data:/data
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    networks:
+      - redteam-dev
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=redis,env=development"
+
+  # Development API Service
+  redteam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development  # Use development stage if multi-stage build
+    container_name: redteam-api-dev
+    environment:
+      - MONGODB_URL=mongodb://${MONGO_ROOT_USERNAME:-admin}:${MONGO_ROOT_PASSWORD:-admin123}@mongodb:27017/redteam_automation_dev?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=${SECRET_KEY:-dev-secret-key-not-for-production-use-only}
+      - DEBUG=${DEBUG:-true}
+      - ENVIRONMENT=development
+      - LOG_LEVEL=${LOG_LEVEL:-DEBUG}
+      - HEALTH_CHECK_TIMEOUT=20
+      - DB_CONNECTION_TIMEOUT=20
+      - REDIS_CONNECTION_TIMEOUT=10
+      - RELOAD=${RELOAD:-true}
+      - WORKERS=${WORKERS:-1}
+    volumes:
+      - ./src:/app/src:ro  # Live code reload
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./tests:/app/tests:ro  # Mount tests for development
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks:
+      - redteam-dev
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--connect-timeout", "10", "--max-time", "15", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+        labels: "service=redteam-api,env=development"
+
+  # ===== DEVELOPMENT TOOLS =====
+  
+  # Database Management
+  mongo-express:
+    image: mongo-express:1.0.0
+    container_name: redteam-mongo-express-dev
+    environment:
+      - ME_CONFIG_MONGODB_SERVER=mongodb
+      - ME_CONFIG_MONGODB_PORT=27017
+      - ME_CONFIG_MONGODB_ADMINUSERNAME=${MONGO_ROOT_USERNAME:-admin}
+      - ME_CONFIG_MONGODB_ADMINPASSWORD=${MONGO_ROOT_PASSWORD:-admin123}
+      - ME_CONFIG_BASICAUTH_USERNAME=${MONGO_EXPRESS_USER:-admin}
+      - ME_CONFIG_BASICAUTH_PASSWORD=${MONGO_EXPRESS_PASSWORD:-admin123}
+    ports:
+      - "${MONGO_EXPRESS_PORT:-8081}:8081"
+    networks:
+      - redteam-dev
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=mongo-express,env=development"
+
+  # Redis Management
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: redteam-redis-commander-dev
+    environment:
+      - REDIS_HOSTS=local:redis:6379
+    ports:
+      - "${REDIS_COMMANDER_PORT:-8082}:8081"
+    networks:
+      - redteam-dev
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+        labels: "service=redis-commander,env=development"
+
+  # ===== DEVELOPMENT MONITORING =====
+  
+  # Development Prometheus
+  prometheus:
+    image: prom/prometheus:v2.47.0
+    container_name: redteam-prometheus-dev
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=3d'
+      - '--web.enable-lifecycle'
+      - '--log.level=debug'
+      - '--web.enable-admin-api'
+    volumes:
+      - ./docker/prometheus/prometheus-dev.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_dev_data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    networks:
+      - redteam-dev
+    depends_on:
+      redteam-api:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - monitoring
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "--timeout=10", "http://localhost:9090/-/healthy"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+        labels: "service=prometheus,env=development"
+
+  # Development Grafana
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: redteam-grafana-dev
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin123}
+      - GF_USERS_ALLOW_SIGN_UP=true
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+      - GF_FEATURE_TOGGLES_ENABLE=publicDashboards
+      - GF_LOG_LEVEL=debug
+    volumes:
+      - grafana_dev_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    networks:
+      - redteam-dev
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles:
+      - monitoring
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider --timeout=10 http://localhost:3000/api/health || exit 1"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+        labels: "service=grafana,env=development"
+
+volumes:
+  mongodb_dev_data:
+    driver: local
+  mongodb_dev_config:
+    driver: local
+  redis_dev_data:
+    driver: local
+  prometheus_dev_data:
+    driver: local
+  grafana_dev_data:
+    driver: local

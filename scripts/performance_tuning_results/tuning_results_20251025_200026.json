@@ -1,0 +1,102 @@
+{
+  "start_time": "2025-10-25T20:00:26.348761",
+  "optimizations": {
+    "docker": {
+      "status": "success",
+      "changes": [
+        "Updated resource limits for grafana",
+        "Updated resource limits for mongodb",
+        "Updated resource limits for prometheus",
+        "Updated resource limits for redis",
+        "Updated resource limits for redteam-api",
+        "Updated docker-compose.yml with optimized resource limits",
+        "Updated resource limits for mongodb",
+        "Updated resource limits for redis",
+        "Updated resource limits for redteam-api",
+        "Updated resource limits for prometheus",
+        "Updated resource limits for grafana",
+        "Updated docker-compose.optimized.yml with optimized resource limits",
+        "Updated resource limits for redteam-api",
+        "Updated resource limits for mongodb",
+        "Updated resource limits for redis",
+        "Updated resource limits for prometheus",
+        "Updated resource limits for grafana",
+        "Updated docker-compose.prod.yml with optimized resource limits",
+        "Generated optimized docker-compose configuration"
+      ],
+      "recommendations": []
+    },
+    "database": {
+      "status": "success",
+      "changes": [
+        "Generated MongoDB optimization configuration",
+        "Generated Redis optimization configuration",
+        "Generated database connection pool configuration"
+      ],
+      "recommendations": []
+    },
+    "monitoring": {
+      "status": "success",
+      "changes": [
+        "Generated Prometheus optimization configuration",
+        "Generated Grafana optimization configuration"
+      ],
+      "recommendations": []
+    },
+    "api": {
+      "status": "success",
+      "changes": [
+        "Generated API service optimization configuration",
+        "Generated Uvicorn optimization configuration"
+      ],
+      "recommendations": []
+    },
+    "system": {
+      "status": "success",
+      "changes": [
+        "Generated system optimization script",
+        "Generated environment optimization configuration"
+      ],
+      "recommendations": []
+    }
+  },
+  "recommendations": [
+    {
+      "category": "Docker容器",
+      "recommendation": "使用多階段構建減少映像大小",
+      "priority": "medium",
+      "impact": "減少啟動時間和記憶體使用"
+    },
+    {
+      "category": "資料庫",
+      "recommendation": "實施資料庫索引優化",
+      "priority": "high",
+      "impact": "提升查詢效能50-80%"
+    },
+    {
+      "category": "監控",
+      "recommendation": "減少監控指標數量，專注核心指標",
+      "priority": "medium",
+      "impact": "降低監控系統資源使用"
+    },
+    {
+      "category": "API服務",
+      "recommendation": "實施API回應快取機制",
+      "priority": "high",
+      "impact": "提升API回應速度60-90%"
+    },
+    {
+      "category": "系統",
+      "recommendation": "調整系統核心參數",
+      "priority": "low",
+      "impact": "提升整體系統穩定性"
+    }
+  ],
+  "system_info": {
+    "cpu_count": 12,
+    "memory_total_gb": 31.629592895507812,
+    "disk_total_gb": 950.8759727478027,
+    "platform": "win32",
+    "python_version": "3.12.3 (tags/v3.12.3:f6650f9, Apr  9 2024, 14:05:25) [MSC v.1938 64 bit (AMD64)]"
+  }
+}

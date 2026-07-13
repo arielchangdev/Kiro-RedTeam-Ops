@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技術詳細報告 - {{ metadata.target_name }}</title>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', 'Consolas', monospace;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .header {
+            text-align: center;
+            border-bottom: 3px solid #2c3e50;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            color: #2c3e50;
+            margin: 0;
+            font-size: 2.5em;
+        }
+        .section {
+            margin-bottom: 40px;
+        }
+        .section h2 {
+            color: #34495e;
+            border-left: 4px solid #e74c3c;
+            padding-left: 15px;
+            margin-bottom: 20px;
+        }
+        .section h3 {
+            color: #2c3e50;
+            border-bottom: 1px solid #bdc3c7;
+            padding-bottom: 5px;
+        }
+        .finding {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fafafa;
+        }
+        .finding h4 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+            font-size: 1.2em;
+        }
+        .severity-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            color: white;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .severity-critical { background-color: #e74c3c; }
+        .severity-high { background-color: #e67e22; }
+        .severity-medium { background-color: #f39c12; }
+        .severity-low { background-color: #27ae60; }
+        .severity-info { background-color: #3498db; }
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 0.9em;
+        }
+        .table th, .table td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        .table th {
+            background-color: #34495e;
+            color: white;
+            font-weight: bold;
+        }
+        .table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .code-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .attack-step {
+            background: #ecf0f1;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .attack-step.success {
+            border-left-color: #27ae60;
+            background: #d5f4e6;
+        }
+        .attack-step.failure {
+            border-left-color: #e74c3c;
+            background: #fdf2f2;
+        }
+        .timeline-item {
+            border-left: 3px solid #3498db;
+            padding-left: 20px;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #3498db;
+        }
+        .asset-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .asset-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>技術詳細報告</h1>
+            <p>目標組織: {{ metadata.target_name }}</p>
+            <p>演練ID: {{ metadata.exercise_id }} | 生成時間: {{ metadata.generated_at }}</p>
+        </div>
+
+        <!-- Security Findings -->
+        {% if sections.findings %}
+        <div class="section">
+            <h2>安全發現詳情</h2>
+            
+            <h3>發現統計</h3>
+            <table class="table">
+                <tr>
+                    <th>嚴重程度</th>
+                    <th>數量</th>
+                    <th>百分比</th>
+                </tr>
+                {% for severity, count in sections.findings.severity_distribution.items() %}
+                <tr>
+                    <td><span class="severity-badge severity-{{ severity }}">{{ severity | upper }}</span></td>
+                    <td>{{ count }}</td>
+                    <td>{{ ((count / sections.findings.total_findings) * 100) | round(1) }}%</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <h3>詳細技術發現</h3>
+            {% for severity in ['critical', 'high', 'medium', 'low', 'info'] %}
+                {% if sections.findings.findings_by_severity[severity] %}
+                <h4><span class="severity-badge severity-{{ severity }}">{{ severity | upper }}</span> 嚴重程度發現</h4>
+                {% for finding in sections.findings.findings_by_severity[severity] %}
+                <div class="finding">
+                    <h4>{{ finding.title }}</h4>
+                    <p><strong>發現ID:</strong> {{ finding.id }}</p>
+                    <p><strong>描述:</strong> {{ finding.description }}</p>
+                    <p><strong>CVSS評分:</strong> {{ finding.cvss_score or 'N/A' }}</p>
+                    <p><strong>發現模組:</strong> {{ finding.module_source }}</p>
+                    <p><strong>發現時間:</strong> {{ finding.discovered_at }}</p>
+                    
+                    <p><strong>受影響資產 ({{ finding.affected_assets | length }}):</strong></p>
+                    <div class="asset-list">
+                        {% for asset in finding.affected_assets %}
+                        <div class="asset-item">{{ asset }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <p><strong>技術細節:</strong></p>
+                    <div class="code-block">{{ finding.technical_details or '無詳細技術資訊' }}</div>
+                    
+                    {% if finding.exploit_proof %}
+                    <p><strong>概念驗證:</strong></p>
+                    <div class="code-block">{{ finding.exploit_proof }}</div>
+                    {% endif %}
+                    
+                    <p><strong>修復建議:</strong> {{ finding.remediation }}</p>
+                    
+                    {% if finding.references %}
+                    <p><strong>參考資料:</strong></p>
+                    <ul>
+                        {% for ref in finding.references %}
+                        <li><a href="{{ ref }}" target="_blank">{{ ref }}</a></li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Attack Paths -->
+        {% if sections.attack_paths %}
+        <div class="section">
+            <h2>攻擊路徑分析</h2>
+            
+            <p><strong>發現攻擊路徑:</strong> {{ sections.attack_paths.total_paths }} 條</p>
+            <p><strong>高成功率路徑 (≥70%):</strong> {{ sections.attack_paths.high_probability_paths }} 條</p>
+
+            {% for path in sections.attack_paths.attack_paths %}
+            <div class="finding">
+                <h4>{{ path.name }}</h4>
+                <p><strong>路徑ID:</strong> {{ path.id }}</p>
+                <p><strong>描述:</strong> {{ path.description }}</p>
+                <p><strong>成功機率:</strong> {{ (path.success_probability * 100) | round(1) }}%</p>
+                <p><strong>影響等級:</strong> <span class="severity-badge severity-{{ path.impact_level }}">{{ path.impact_level | upper }}</span></p>
+                <p><strong>所需權限:</strong> {{ path.required_privileges }}</p>
+                <p><strong>檢測難度:</strong> {{ path.detection_difficulty }}</p>
+                
+                <h5>攻擊步驟 ({{ path.steps | length }} 步):</h5>
+                {% for step in path.steps %}
+                <div class="attack-step {{ step.status }}">
+                    <strong>步驟 {{ loop.index }}:</strong> {{ step.description }}<br>
+                    <strong>工具:</strong> {{ step.tool_used }}<br>
+                    <strong>狀態:</strong> {{ step.status }}<br>
+                    {% if step.output %}
+                    <strong>輸出:</strong>
+                    <div class="code-block">{{ step.output }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Technical Details -->
+        {% if sections.technical_details %}
+        <div class="section">
+            <h2>執行技術詳情</h2>
+            
+            <h3>執行統計</h3>
+            <table class="table">
+                <tr>
+                    <th>項目</th>
+                    <th>數值</th>
+                </tr>
+                <tr>
+                    <td>總執行步驟</td>
+                    <td>{{ sections.technical_details.timeline_analysis.total_steps }}</td>
+                </tr>
+                <tr>
+                    <td>成功步驟</td>
+                    <td>{{ sections.technical_details.timeline_analysis.successful_steps }}</td>
+                </tr>
+                <tr>
+                    <td>失敗步驟</td>
+                    <td>{{ sections.technical_details.timeline_analysis.failed_steps }}</td>
+                </tr>
+                <tr>
+                    <td>成功率</td>
+                    <td>{{ (sections.technical_details.timeline_analysis.success_rate * 100) | round(1) }}%</td>
+                </tr>
+                <tr>
+                    <td>總執行時間</td>
+                    <td>{{ sections.technical_details.timeline_analysis.total_duration_seconds }} 秒</td>
+                </tr>
+                <tr>
+                    <td>平均步驟時間</td>
+                    <td>{{ sections.technical_details.timeline_analysis.average_step_duration | round(2) }} 秒</td>
+                </tr>
+            </table>
+
+            <h3>模組效能分析</h3>
+            <table class="table">
+                <tr>
+                    <th>模組名稱</th>
+                    <th>執行步驟</th>
+                    <th>成功步驟</th>
+                    <th>成功率</th>
+                    <th>總時間 (秒)</th>
+                    <th>平均時間 (秒)</th>
+                </tr>
+                {% for module, stats in sections.technical_details.module_performance.items() %}
+                <tr>
+                    <td>{{ module }}</td>
+                    <td>{{ stats.total_steps }}</td>
+                    <td>{{ stats.successful_steps }}</td>
+                    <td>{{ (stats.success_rate * 100) | round(1) }}%</td>
+                    <td>{{ stats.total_duration | round(2) }}</td>
+                    <td>{{ stats.average_duration | round(2) }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+
+            <h3>目標覆蓋分析</h3>
+            <table class="table">
+                <tr>
+                    <th>項目</th>
+                    <th>數值</th>
+                </tr>
+                <tr>
+                    <td>目標域名</td>
+                    <td>{{ sections.technical_details.target_analysis.target_domain }}</td>
+                </tr>
+                <tr>
+                    <td>IP範圍數量</td>
+                    <td>{{ sections.technical_details.target_analysis.ip_ranges_count }}</td>
+                </tr>
+                <tr>
+                    <td>排除IP數量</td>
+                    <td>{{ sections.technical_details.target_analysis.excluded_ips_count }}</td>
+                </tr>
+                <tr>
+                    <td>發現資產數量</td>
+                    <td>{{ sections.technical_details.target_analysis.discovered_assets_count }}</td>
+                </tr>
+                <tr>
+                    <td>覆蓋率</td>
+                    <td>{{ sections.technical_details.target_analysis.coverage_percentage }}%</td>
+                </tr>
+            </table>
+
+            <h4>發現的資產清單</h4>
+            <div class="asset-list">
+                {% for asset in sections.technical_details.target_analysis.discovered_assets %}
+                <div class="asset-item">{{ asset }}</div>
+                {% endfor %}
+            </div>
+
+            <h3>執行時間軸</h3>
+            {% for step in sections.technical_details.execution_timeline %}
+            <div class="timeline-item">
+                <strong>{{ step.timestamp.strftime('%H:%M:%S') }}</strong> - {{ step.module_name }}<br>
+                <strong>動作:</strong> {{ step.action }}<br>
+                <strong>狀態:</strong> {{ step.status }}<br>
+                <strong>持續時間:</strong> {{ step.duration | round(2) }} 秒<br>
+                {% if step.details %}
+                <strong>詳情:</strong> {{ step.details }}<br>
+                {% endif %}
+                {% if step.error_message %}
+                <strong>錯誤:</strong> <span style="color: #e74c3c;">{{ step.error_message }}</span><br>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Footer -->
+        <div style="margin-top: 50px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center; color: #7f8c8d;">
+            <p><strong>紅隊演練自動化系統 - 技術報告</strong></p>
+            <p>此報告包含詳細的技術資訊，僅供技術人員參考使用</p>
+        </div>
+    </div>
+</body>
+</html>

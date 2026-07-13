@@ -1,0 +1,98 @@
+{
+  "workflow_test": {
+    "recovery_id": "workflow_test",
+    "plan_id": "test_plan",
+    "start_time": "2025-10-25T18:56:56.425436",
+    "end_time": "2025-10-25T18:56:56.466319",
+    "overall_status": "completed",
+    "overall_progress": 100.0,
+    "current_step": null,
+    "steps": [
+      {
+        "step_id": "step_1",
+        "name": "驗證備份",
+        "description": "檢查備份完整性",
+        "status": "completed",
+        "start_time": "2025-10-25T18:56:56.429424",
+        "end_time": "2025-10-25T18:56:56.439329",
+        "progress_percentage": 100.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      },
+      {
+        "step_id": "step_2",
+        "name": "停止服務",
+        "description": "停止相關服務",
+        "status": "completed",
+        "start_time": "2025-10-25T18:56:56.442333",
+        "end_time": "2025-10-25T18:56:56.448326",
+        "progress_percentage": 100.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      },
+      {
+        "step_id": "step_3",
+        "name": "恢復資料",
+        "description": "從備份恢復資料",
+        "status": "completed",
+        "start_time": "2025-10-25T18:56:56.449323",
+        "end_time": "2025-10-25T18:56:56.455320",
+        "progress_percentage": 100.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      },
+      {
+        "step_id": "step_4",
+        "name": "啟動服務",
+        "description": "重新啟動服務",
+        "status": "completed",
+        "start_time": "2025-10-25T18:56:56.456315",
+        "end_time": "2025-10-25T18:56:56.465321",
+        "progress_percentage": 100.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      }
+    ],
+    "verification_results": {}
+  },
+  "test_recovery": {
+    "recovery_id": "test_recovery",
+    "plan_id": "test_plan",
+    "start_time": "2025-10-25T18:56:56.382426",
+    "end_time": null,
+    "overall_status": "pending",
+    "overall_progress": 0.0,
+    "current_step": null,
+    "steps": [
+      {
+        "step_id": "step_1",
+        "name": "測試步驟1",
+        "description": "第一個測試步驟",
+        "status": "pending",
+        "start_time": null,
+        "end_time": null,
+        "progress_percentage": 0.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      },
+      {
+        "step_id": "step_2",
+        "name": "測試步驟2",
+        "description": "第二個測試步驟",
+        "status": "pending",
+        "start_time": null,
+        "end_time": null,
+        "progress_percentage": 0.0,
+        "error_message": null,
+        "verification_status": "not_started",
+        "verification_details": null
+      }
+    ],
+    "verification_results": {}
+  }
+}
